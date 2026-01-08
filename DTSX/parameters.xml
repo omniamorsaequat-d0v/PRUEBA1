@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ARCHIVO DE PARÁMETROS - CHILE SSOT ETL
+  Proyecto: Observatorio de Datos Oficiales
+  Fecha: 2025-01-08
+  
+  INSTRUCCIONES:
+  - Ajusta las rutas según tu estructura de carpetas
+  - Modifica el servidor SQL si no es localhost
+  - Los parámetros se pueden sobrescribir al ejecutar con dtexec
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Name>ChileSSOT_ETL</Name>
+    <ProductVersion>15.0.2000.0</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{A1B2C3D4-E5F6-7890-1234-567890ABCDEF}</ProjectGuid>
+  </PropertyGroup>
+
+  <!-- ===================================================================== -->
+  <!-- PARÁMETROS DE ARCHIVOS EXCEL -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <Parameter Include="ExcelFilePath_MP">
+      <DataType>String</DataType>
+      <Value>$(MSBuildProjectDirectory)\ReporteEstadisticasMP-H000231-F08012026.xlsx</Value>
+      <Description>Ruta completa al archivo Excel del Ministerio Público</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="ExcelFilePath_Policiales">
+      <DataType>String</DataType>
+      <Value>$(MSBuildProjectDirectory)\ReporteEstadisticasPoliciales-H000105-F08012026.xlsx</Value>
+      <Description>Ruta completa al archivo Excel de Estadísticas Policiales</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- PARÁMETROS DE CONEXIÓN A SQL SERVER -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <Parameter Include="SQLServer">
+      <DataType>String</DataType>
+      <Value>localhost</Value>
+      <Description>Nombre o IP del servidor SQL Server</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="DatabaseName">
+      <DataType>String</DataType>
+      <Value>ChileSSOT_ETL</Value>
+      <Description>Nombre de la base de datos destino</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="UseWindowsAuth">
+      <DataType>Boolean</DataType>
+      <Value>True</Value>
+      <Description>Usar autenticación Windows (True) o SQL (False)</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="SQLUsername">
+      <DataType>String</DataType>
+      <Value></Value>
+      <Description>Usuario SQL (solo si UseWindowsAuth=False)</Description>
+      <Required>false</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="SQLPassword">
+      <DataType>String</DataType>
+      <Value></Value>
+      <Description>Contraseña SQL (solo si UseWindowsAuth=False)</Description>
+      <Required>false</Required>
+      <Sensitive>true</Sensitive>
+    </Parameter>
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- PARÁMETROS DE PROCESAMIENTO -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <Parameter Include="BatchSize">
+      <DataType>Int32</DataType>
+      <Value>10000</Value>
+      <Description>Tamaño del lote para inserciones (registros por commit)</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="MaxThreads">
+      <DataType>Int32</DataType>
+      <Value>2</Value>
+      <Description>Número máximo de hilos paralelos</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="DelimiterCharacter">
+      <DataType>String</DataType>
+      <Value>|</Value>
+      <Description>Carácter delimitador para datos en RowData</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="TruncateBeforeLoad">
+      <DataType>Boolean</DataType>
+      <Value>False</Value>
+      <Description>Truncar tablas RAW antes de cargar (True=Carga completa, False=Incremental)</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- PARÁMETROS DE LOGGING Y AUDITORÍA -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <Parameter Include="EnableDetailedLogging">
+      <DataType>Boolean</DataType>
+      <Value>True</Value>
+      <Description>Activar logging detallado</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="LogFilePath">
+      <DataType>String</DataType>
+      <Value>$(MSBuildProjectDirectory)\Logs\ETL_Log_{timestamp}.txt</Value>
+      <Description>Ruta para archivos de log</Description>
+      <Required>false</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="ErrorNotificationEmail">
+      <DataType>String</DataType>
+      <Value>admin@chile-ssot.cl</Value>
+      <Description>Email para notificaciones de error</Description>
+      <Required>false</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- PARÁMETROS DE DOMINIO -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <Parameter Include="DomainCode">
+      <DataType>String</DataType>
+      <Value>SEGURIDAD</Value>
+      <Description>Código del dominio funcional (SEGURIDAD, SALUD, EDUCACION, ECONOMIA)</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="SubDomain">
+      <DataType>String</DataType>
+      <Value>HOMICIDIOS</Value>
+      <Description>Sub-dominio específico dentro del dominio</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+    
+    <Parameter Include="ExecutionEnvironment">
+      <DataType>String</DataType>
+      <Value>Development</Value>
+      <Description>Ambiente de ejecución: Development, QA, Production</Description>
+      <Required>true</Required>
+      <Sensitive>false</Sensitive>
+    </Parameter>
+  </ItemGroup>
+
+  <!-- ===================================================================== -->
+  <!-- CONFIGURACIONES POR AMBIENTE -->
+  <!-- ===================================================================== -->
+  
+  <!-- DEVELOPMENT -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Development' ">
+    <SQLServer>localhost</SQLServer>
+    <DatabaseName>ChileSSOT_ETL_DEV</DatabaseName>
+    <EnableDetailedLogging>True</EnableDetailedLogging>
+    <TruncateBeforeLoad>True</TruncateBeforeLoad>
+  </PropertyGroup>
+
+  <!-- QA / TESTING -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'QA' ">
+    <SQLServer>qa-server.local</SQLServer>
+    <DatabaseName>ChileSSOT_ETL_QA</DatabaseName>
+    <EnableDetailedLogging>True</EnableDetailedLogging>
+    <TruncateBeforeLoad>False</TruncateBeforeLoad>
+  </PropertyGroup>
+
+  <!-- PRODUCTION -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Production' ">
+    <SQLServer>prod-server.local</SQLServer>
+    <DatabaseName>ChileSSOT_ETL</DatabaseName>
+    <EnableDetailedLogging>False</EnableDetailedLogging>
+    <TruncateBeforeLoad>False</TruncateBeforeLoad>
+    <BatchSize>50000</BatchSize>
+  </PropertyGroup>
+
+  <!-- ===================================================================== -->
+  <!-- METADATA DEL PROYECTO -->
+  <!-- ===================================================================== -->
+  <ItemGroup>
+    <ProjectParameter Include="ProjectVersion">
+      <DataType>String</DataType>
+      <Value>1.0.0</Value>
+      <Description>Versión del proyecto ETL</Description>
+    </ProjectParameter>
+    
+    <ProjectParameter Include="LastModifiedDate">
+      <DataType>String</DataType>
+      <Value>2025-01-08</Value>
+      <Description>Fecha de última modificación</Description>
+    </ProjectParameter>
+    
+    <ProjectParameter Include="Author">
+      <DataType>String</DataType>
+      <Value>Chile SSOT Team</Value>
+      <Description>Autor del proyecto</Description>
+    </ProjectParameter>
+  </ItemGroup>
+
+</Project>
